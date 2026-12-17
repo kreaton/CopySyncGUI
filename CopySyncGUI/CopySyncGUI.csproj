@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>CopySyncGUI</RootNamespace>
+    <AssemblyName>CopySyncGUI</AssemblyName>
+    <Product>CopySyncGUI</Product>
+    <AssemblyTitle>CopySyncGUI</AssemblyTitle>
+    <Description>Build, explain, save and run robocopy commands.</Description>
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Velopack's Program.Main replaces the generated WPF entry point -->
+    <StartupObject>CopySyncGUI.Program</StartupObject>
+    <!-- The Fluent theme (Application.ThemeMode) is still marked experimental. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CopySyncGUI.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Keep this version in step with the vpk tool in .github/workflows/release.yml. -->
+    <PackageReference Include="Velopack" Version="1.3.39-g8d2844f" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\app.ico" />
+    <Resource Include="Resources\app-512.png" />
+    <Resource Include="Resources\bmc-button.png" />
+    <None Include="..\LICENSE;..\THIRD-PARTY-NOTICES.md" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+</Project>

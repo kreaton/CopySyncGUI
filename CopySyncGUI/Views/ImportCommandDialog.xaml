@@ -1,0 +1,19 @@
+<Window x:Class="CopySyncGUI.Views.ImportCommandDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Import a robocopy command"
+        Width="720" Height="380" MinWidth="480" MinHeight="300"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <DockPanel Margin="20">
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,10"
+                   Text="Paste a robocopy command from a script, a .bat file or the web. The folders and options are filled in, so you can see what each switch does, change it and save it as a favorite." />
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="Import" IsDefault="True" Style="{DynamicResource AccentButtonStyle}" MinWidth="90" Click="Import_Click" />
+            <Button Content="Cancel" IsCancel="True" MinWidth="90" Margin="8,0,0,0" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Caption}" Margin="0,6,0,0"
+                   Text="Example: robocopy &quot;C:\Users\me\Documents&quot; E:\Backup\Documents /MIR /FFT /R:3 /W:5 /MT /XD node_modules" />
+        <TextBox x:Name="CommandBox" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="{StaticResource MonoFont}"
+                 VerticalScrollBarVisibility="Auto" />
+    </DockPanel>
+</Window>

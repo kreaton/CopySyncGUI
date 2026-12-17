@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="CopySyncGUI.Tests/CopySyncGUI.Tests.csproj" />
+  <Project Path="CopySyncGUI/CopySyncGUI.csproj" />
+</Solution>

@@ -1,0 +1,567 @@
+<Window x:Class="CopySyncGUI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="clr-namespace:CopySyncGUI.ViewModels"
+        xmlns:m="clr-namespace:CopySyncGUI.Models"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance vm:MainViewModel}"
+        Title="{Binding WindowTitle}"
+        Width="1400" Height="900" MinWidth="1000" MinHeight="640"
+        Icon="/Resources/app.ico"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding RunCommand}" />
+        <KeyBinding Key="F5" Modifiers="Shift" Command="{Binding DryRunCommand}" />
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveFavoriteCommand}" />
+        <KeyBinding Key="S" Modifiers="Control+Shift" Command="{Binding SaveFavoriteAsCommand}" />
+        <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewJobCommand}" />
+        <KeyBinding Key="I" Modifiers="Control" Command="{Binding ImportCommandCommand}" />
+        <KeyBinding Key="C" Modifiers="Control+Shift" Command="{Binding CopyCommandCommand}" />
+        <KeyBinding Key="F1" Command="{x:Static ApplicationCommands.Help}" />
+    </Window.InputBindings>
+
+    <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.Help" Executed="About_Click" />
+    </Window.CommandBindings>
+
+    <Window.Resources>
+        <!-- One option row in the options list. -->
+        <DataTemplate x:Key="OptionTemplate" DataType="{x:Type vm:OptionViewModel}">
+            <Grid Margin="2,6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="34" />
+                    <ColumnDefinition Width="*" MinWidth="200" />
+                    <ColumnDefinition Width="230" />
+                </Grid.ColumnDefinitions>
+
+                <CheckBox Grid.Column="0" VerticalAlignment="Top" Margin="0,1,0,0" MinWidth="0"
+                          IsChecked="{Binding IsEnabled}"
+                          Visibility="{Binding IsChoice, Converter={StaticResource InverseBoolToVisibility}}"
+                          ToolTip="Switch this option on or off" />
+                <TextBlock Grid.Column="0" Style="{StaticResource Icon}" Text="&#xE8AB;" VerticalAlignment="Top" Margin="4,6,0,0"
+                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                           Visibility="{Binding IsChoice, Converter={StaticResource BoolToVisibility}}" />
+
+                <StackPanel Grid.Column="1" Margin="0,4,12,0">
+                    <WrapPanel>
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,0,2" />
+                        <Border Style="{StaticResource Badge}">
+                            <TextBlock Style="{StaticResource BadgeText}" Text="{Binding DisplaySwitch}" />
+                        </Border>
+                        <Border x:Name="RiskBadge" Style="{StaticResource Badge}" Visibility="Collapsed"
+                                BorderBrush="{Binding Risk, Converter={StaticResource LevelToBrush}}">
+                            <TextBlock x:Name="RiskText" Style="{StaticResource BadgeText}" FontFamily="Segoe UI"
+                                       Foreground="{Binding Risk, Converter={StaticResource LevelToBrush}}" />
+                        </Border>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Summary}" Style="{StaticResource Caption}" Margin="0,2,0,0" />
+                </StackPanel>
+
+                <!-- Editors: one of these is visible, depending on the option's kind. -->
+                <Grid Grid.Column="2" VerticalAlignment="Top">
+                    <ComboBox ItemsSource="{Binding Definition.Choices}" SelectedItem="{Binding SelectedChoice}"
+                              HorizontalAlignment="Stretch"
+                              Visibility="{Binding IsChoice, Converter={StaticResource BoolToVisibility}}" />
+
+                    <Grid x:Name="SingleLine" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="PlainBox" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="{Binding Definition.Placeholder}" />
+                        <ComboBox x:Name="SuggestBox" IsEditable="True" Visibility="Collapsed"
+                                  ItemsSource="{Binding Definition.Suggestions}"
+                                  Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                  ToolTip="{Binding Definition.Placeholder}" />
+                        <Button Grid.Column="1" Style="{StaticResource IconButton}" Content="&#xE8DA;" Margin="4,0,0,0"
+                                ToolTip="Choose file…"
+                                Command="{Binding DataContext.BrowseLogFileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding}"
+                                Visibility="{Binding IsFilePath, Converter={StaticResource BoolToVisibility}}" />
+                    </Grid>
+
+                    <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="64" MaxHeight="140"
+                             VerticalScrollBarVisibility="Auto" FontFamily="{StaticResource MonoFont}"
+                             ToolTip="One entry per line"
+                             Visibility="{Binding IsList, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasSingleLineValue}" Value="True">
+                    <Setter TargetName="SingleLine" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasSuggestions}" Value="True">
+                    <Setter TargetName="PlainBox" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="SuggestBox" Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Risk}" Value="{x:Static m:OptionRisk.Destructive}">
+                    <Setter TargetName="RiskBadge" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="RiskText" Property="Text" Value="deletes files" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Risk}" Value="{x:Static m:OptionRisk.Caution}">
+                    <Setter TargetName="RiskBadge" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="RiskText" Property="Text" Value="careful" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <Style x:Key="StretchItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Style.Triggers>
+                <!-- Clicking a checkbox or a value box selects the row, so its help is shown. -->
+                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                    <Setter Property="IsSelected" Value="True" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ───────────── Toolbar ───────────── -->
+        <Border Grid.Row="0" Padding="8,6" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+            <DockPanel LastChildFill="False">
+                <Button Style="{StaticResource BarButton}" Command="{Binding NewJobCommand}" ToolTip="Start a new job (Ctrl+N)">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE710;" Margin="0,0,6,0" /><TextBlock Text="New" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource BarButton}" Command="{Binding ImportCommandCommand}" ToolTip="Paste an existing robocopy command to edit it here (Ctrl+I)">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE77F;" Margin="0,0,6,0" /><TextBlock Text="Import command" /></StackPanel>
+                </Button>
+                <Rectangle Style="{StaticResource BarSeparator}" />
+                <Button Style="{StaticResource BarButton}" Command="{Binding SaveFavoriteCommand}" ToolTip="Save changes to the loaded favorite (Ctrl+S)">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE74E;" Margin="0,0,6,0" /><TextBlock Text="Save" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource BarButton}" Command="{Binding SaveFavoriteAsCommand}" ToolTip="Save this job as a new favorite (Ctrl+Shift+S)">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE734;" Margin="0,0,6,0" /><TextBlock Text="Save as favorite…" /></StackPanel>
+                </Button>
+                <Rectangle Style="{StaticResource BarSeparator}" />
+                <Button Style="{StaticResource BarButton}" Command="{Binding DryRunCommand}" ToolTip="Show what would happen, without copying or deleting anything (/L, Shift+F5)">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE7B3;" Margin="0,0,6,0" /><TextBlock Text="Dry run" /></StackPanel>
+                </Button>
+                <Button Command="{Binding RunCommand}" Style="{DynamicResource AccentButtonStyle}" Padding="12,5" Margin="4,0" MinHeight="32" ToolTip="Run the job (F5)">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE768;" Margin="0,0,6,0" /><TextBlock Text="Run" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource BarButton}" Command="{Binding StopCommand}" ToolTip="Stop the running job">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE71A;" Margin="0,0,6,0" /><TextBlock Text="Stop" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource BarButton}" Command="{Binding RunInTerminalCommand}" ToolTip="Run the job in a console window instead of here">
+                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource Icon}" Text="&#xE756;" Margin="0,0,6,0" /><TextBlock Text="Run in console" /></StackPanel>
+                </Button>
+
+                <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Click="About_Click"
+                        ToolTip="About CopySyncGUI, and check for updates">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE946;" />
+                </Button>
+                <Button DockPanel.Dock="Right" Style="{StaticResource BarButton}" Command="{Binding OpenDataFolderCommand}"
+                        ToolTip="Open the folder where favorites are stored (%APPDATA%\CopySyncGUI)">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" />
+                </Button>
+            </DockPanel>
+        </Border>
+
+        <!-- ───────────── Body ───────────── -->
+        <Grid Grid.Row="1" Margin="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280" MinWidth="200" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" MinWidth="560" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="340" MinWidth="240" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: favorites and scenarios -->
+            <TabControl Grid.Column="0">
+                <TabItem Header="Favorites">
+                    <DockPanel Margin="0,8,0,0">
+                        <Grid DockPanel.Dock="Top" Margin="0,0,0,6">
+                            <TextBox x:Name="FavoriteFilterBox" Text="{Binding FavoriteFilter, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Filter favorites by name, description or folder" />
+                            <TextBlock Text="Filter favorites" Style="{StaticResource Hint}"
+                                       Visibility="{Binding Text, ElementName=FavoriteFilterBox, Converter={StaticResource EmptyToVisible}}" />
+                        </Grid>
+                        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
+                            <Button Style="{StaticResource IconButton}" Content="&#xE768;" ToolTip="Run the selected favorite"
+                                    Command="{Binding RunFavoriteCommand}" CommandParameter="{Binding SelectedFavorite}" />
+                            <Button Style="{StaticResource IconButton}" Content="&#xE70F;" ToolTip="Rename / describe"
+                                    Command="{Binding EditFavoriteCommand}" CommandParameter="{Binding SelectedFavorite}" />
+                            <Button Style="{StaticResource IconButton}" Content="&#xE8C8;" ToolTip="Duplicate"
+                                    Command="{Binding DuplicateFavoriteCommand}" CommandParameter="{Binding SelectedFavorite}" />
+                            <Button Style="{StaticResource IconButton}" Content="&#xE74A;" ToolTip="Move up"
+                                    Command="{Binding MoveFavoriteUpCommand}" CommandParameter="{Binding SelectedFavorite}" />
+                            <Button Style="{StaticResource IconButton}" Content="&#xE74B;" ToolTip="Move down"
+                                    Command="{Binding MoveFavoriteDownCommand}" CommandParameter="{Binding SelectedFavorite}" />
+                            <Button Style="{StaticResource IconButton}" Content="&#xE74D;" ToolTip="Delete favorite"
+                                    Command="{Binding DeleteFavoriteCommand}" CommandParameter="{Binding SelectedFavorite}" />
+                            <Button Style="{StaticResource IconButton}" Content="&#xE712;" ToolTip="Import or export favorites" Click="FavoritesMenu_Click">
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Export favorites…" Command="{Binding ExportFavoritesCommand}" />
+                                        <MenuItem Header="Import favorites…" Command="{Binding ImportFavoritesCommand}" />
+                                        <Separator />
+                                        <MenuItem Header="Open data folder" Command="{Binding OpenDataFolderCommand}" />
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                            </Button>
+                        </StackPanel>
+                        <Grid>
+                            <ListBox x:Name="FavoritesList" ItemsSource="{Binding FavoritesView}" SelectedItem="{Binding SelectedFavorite}"
+                                     ItemContainerStyle="{StaticResource StretchItem}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     MouseDoubleClick="FavoritesList_MouseDoubleClick">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:FavoriteItemViewModel}">
+                                        <Grid Margin="0,4" ToolTip="{Binding Command}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE735;" FontSize="11" Margin="0,0,5,0"
+                                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                                               Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVisibility}}" />
+                                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" FontSize="11" Margin="6,0,0,0"
+                                                               Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                                               ToolTip="This job deletes files (mirror, purge or move)"
+                                                               Visibility="{Binding IsDestructive, Converter={StaticResource BoolToVisibility}}" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" MaxHeight="34" TextTrimming="CharacterEllipsis"
+                                                           Visibility="{Binding Description, Converter={StaticResource EmptyToCollapsed}}" />
+                                                <TextBlock Text="{Binding Folders}" Style="{StaticResource Caption}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock x:Name="LastRun" Text="{Binding LastRunText}" Style="{StaticResource Caption}" FontSize="11" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Style="{StaticResource IconButton}" Content="&#xE768;" VerticalAlignment="Top"
+                                                    ToolTip="Run this favorite"
+                                                    Command="{Binding DataContext.RunFavoriteCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                    CommandParameter="{Binding}" />
+                                        </Grid>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding LastRunFailed}" Value="True">
+                                                <Setter TargetName="LastRun" Property="Foreground" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock Style="{StaticResource Muted}" Margin="12" VerticalAlignment="Top" IsHitTestVisible="False"
+                                       Text="No favorites yet.&#10;&#10;Set up a job, or start from a scenario, and choose Save as favorite. Double-click a favorite to load it, or press ▶ to run it right away."
+                                       Visibility="{Binding Favorites.Count, Converter={StaticResource EmptyToVisible}}"
+                                       x:Name="NoFavoritesHint" />
+                        </Grid>
+                    </DockPanel>
+                </TabItem>
+                <TabItem Header="Scenarios">
+                    <DockPanel Margin="0,8,0,0">
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" Margin="2,0,2,8"
+                                   Text="Ready-made starting points. Applying one sets the options and keeps your folders. Double-click to apply." />
+                        <Button DockPanel.Dock="Bottom" Content="Apply scenario" Margin="0,6,0,0" HorizontalAlignment="Stretch"
+                                Command="{Binding ApplyScenarioCommand}" CommandParameter="{Binding SelectedScenario}" />
+                        <ListBox x:Name="ScenarioList" ItemsSource="{Binding Scenarios}" SelectedItem="{Binding SelectedScenario}"
+                                 ItemContainerStyle="{StaticResource StretchItem}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 MouseDoubleClick="ScenarioList_MouseDoubleClick">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type m:Scenario}">
+                                    <Grid Margin="0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="26" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" VerticalAlignment="Top" Margin="0,2,0,0"
+                                                   Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Description}" Style="{StaticResource Caption}" />
+                                            <TextBlock Text="{Binding Options}" FontFamily="{StaticResource MonoFont}" FontSize="11" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </TabItem>
+            </TabControl>
+
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" />
+
+            <!-- Center: folders, options / output, command -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Style="{StaticResource Card}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Text="Source" VerticalAlignment="Center" Margin="0,0,12,0" FontWeight="SemiBold"
+                                   ToolTip="The folder to copy from" />
+                        <TextBox Grid.Row="0" Grid.Column="1" x:Name="SourceBox" Text="{Binding Source, UpdateSourceTrigger=PropertyChanged}"
+                                 FontFamily="{StaticResource MonoFont}" AllowDrop="True"
+                                 PreviewDragOver="FolderBox_PreviewDragOver" PreviewDrop="FolderBox_PreviewDrop"
+                                 ToolTip="The folder to copy from. Type, paste, browse or drop a folder here." />
+                        <Button Grid.Row="0" Grid.Column="2" Content="Browse…" Margin="6,0,0,0" Command="{Binding BrowseSourceCommand}" />
+                        <Button Grid.Row="0" Grid.Column="3" Grid.RowSpan="2" Style="{StaticResource IconButton}" Content="&#xE8CB;" Margin="6,0,0,0"
+                                ToolTip="Swap source and destination" Command="{Binding SwapFoldersCommand}" />
+
+                        <TextBlock Grid.Row="1" Text="Destination" VerticalAlignment="Center" Margin="0,8,12,0" FontWeight="SemiBold"
+                                   ToolTip="The folder to copy to. Created if it doesn't exist." />
+                        <TextBox Grid.Row="1" Grid.Column="1" x:Name="DestinationBox" Text="{Binding Destination, UpdateSourceTrigger=PropertyChanged}"
+                                 Margin="0,8,0,0" FontFamily="{StaticResource MonoFont}" AllowDrop="True"
+                                 PreviewDragOver="FolderBox_PreviewDragOver" PreviewDrop="FolderBox_PreviewDrop"
+                                 ToolTip="The folder to copy to. Created if it doesn't exist." />
+                        <Button Grid.Row="1" Grid.Column="2" Content="Browse…" Margin="6,8,0,0" Command="{Binding BrowseDestinationCommand}" />
+
+                        <TextBlock Grid.Row="2" Text="Files" VerticalAlignment="Center" Margin="0,8,12,0" FontWeight="SemiBold" />
+                        <Grid Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="260" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding FileFilters, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
+                                     ToolTip="Which files to copy, e.g. *.jpg *.png. Empty means all files (*.*)." />
+                            <TextBlock Grid.Column="1" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="10,0,0,0"
+                                       Text="Empty = all files. Separate names or wildcards with spaces, e.g. *.jpg *.heic. Exclusions are under Which files." />
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <TabControl Grid.Row="1" Margin="0,10,0,0" SelectedIndex="{Binding SelectedTab}">
+                    <TabItem>
+                        <TabItem.Header>
+                            <TextBlock>
+                                <Run Text="Options" />
+                                <Run Text="{Binding ActiveCount, Mode=OneWay, StringFormat=' ({0} on)'}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            </TextBlock>
+                        </TabItem.Header>
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="175" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Top" Margin="0,0,8,6">
+                                    <TextBox x:Name="SearchBox" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="Search all options by name, switch or explanation, e.g. delete, usb or /XO" />
+                                    <TextBlock Text="Search options" Style="{StaticResource Hint}"
+                                               Visibility="{Binding Text, ElementName=SearchBox, Converter={StaticResource EmptyToVisible}}" />
+                                </Grid>
+                                <ListBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" Margin="0,0,8,0"
+                                         ItemContainerStyle="{StaticResource StretchItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:CategoryItem}">
+                                            <StackPanel Orientation="Horizontal" Margin="0,3" ToolTip="{Binding Description}">
+                                                <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" Margin="0,0,8,0" />
+                                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                            <DockPanel Grid.Column="1">
+                                <TextBlock DockPanel.Dock="Top" Style="{StaticResource Caption}" Margin="4,0,0,6">
+                                    <Run Text="{Binding SelectedCategory.Description, Mode=OneWay}" />
+                                    <Run Text=" Select an option to read about it on the right." />
+                                </TextBlock>
+                                <ListBox x:Name="OptionsList" ItemsSource="{Binding OptionsView}" SelectedItem="{Binding SelectedOption}"
+                                         ItemTemplate="{StaticResource OptionTemplate}" ItemContainerStyle="{StaticResource StretchItem}"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                         VirtualizingPanel.ScrollUnit="Pixel" />
+                            </DockPanel>
+                        </Grid>
+                    </TabItem>
+
+                    <TabItem>
+                        <TabItem.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Output" />
+                                <ProgressBar IsIndeterminate="True" Width="30" Height="4" Margin="8,0,0,0" VerticalAlignment="Center"
+                                             Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                        </TabItem.Header>
+                        <DockPanel Margin="0,8,0,0">
+                            <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,0,8"
+                                    BorderBrush="{Binding ResultFailed, Converter={StaticResource LevelToBrush}}"
+                                    Visibility="{Binding HasResult, Converter={StaticResource BoolToVisibility}}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding ResultHeadline}" FontWeight="SemiBold" FontSize="14"
+                                               Foreground="{Binding ResultFailed, Converter={StaticResource LevelToBrush}}" />
+                                    <TextBlock Text="{Binding ResultDetails}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Grid DockPanel.Dock="Top" Margin="0,0,0,8" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Current file" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <ProgressBar Grid.Column="1" Value="{Binding FileProgress}" Maximum="100" Height="6" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="2" Text="{Binding Elapsed}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </Grid>
+                            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,6,0,0">
+                                <CheckBox x:Name="AutoScroll" Content="Follow output" IsChecked="True" Margin="0,0,12,0" />
+                                <Button Content="Copy output" Command="{Binding CopyOutputCommand}" Margin="0,0,6,0" />
+                                <Button Content="Clear" Command="{Binding ClearOutputCommand}" Margin="0,0,6,0" />
+                                <Button Content="Open log file" Command="{Binding OpenLogCommand}"
+                                        Visibility="{Binding HasLogFile, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                            <ListBox x:Name="OutputList" ItemsSource="{Binding Output}" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                                     SelectionMode="Extended"
+                                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Auto" KeyDown="OutputList_KeyDown">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                        <Setter Property="Padding" Value="6,0" />
+                                        <Setter Property="MinHeight" Value="0" />
+                                        <Setter Property="Margin" Value="0" />
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:OutputLine}">
+                                        <TextBlock Text="{Binding Text}" Foreground="{Binding Kind, Converter={StaticResource LevelToBrush}}" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </TabItem>
+                </TabControl>
+
+                <!-- Command preview and issues -->
+                <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,10,0,0">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock Text="Command" Style="{StaticResource SectionTitle}" />
+                            <Button DockPanel.Dock="Right" Content="Copy" Command="{Binding CopyCommandCommand}" ToolTip="Copy the command (Ctrl+Shift+C)"
+                                    HorizontalAlignment="Right" Padding="10,2" Margin="0,0,0,4" />
+                        </DockPanel>
+                        <TextBox Text="{Binding CommandPreview, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                                 FontFamily="{StaticResource MonoFont}" MaxHeight="90" VerticalScrollBarVisibility="Auto" />
+                        <DockPanel Margin="0,6,0,0">
+                            <TextBlock Text="Extra arguments" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox Text="{Binding ExtraArguments, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}"
+                                     ToolTip="Switches this app has no option for are added to the end of the command as written." />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding Issues}" Margin="0,6,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                        <TextBlock Style="{StaticResource Icon}" Text="{Binding Icon}" FontSize="12" Margin="0,1,8,0" VerticalAlignment="Top"
+                                                   Foreground="{Binding Level, Converter={StaticResource LevelToBrush}}" />
+                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="12.5"
+                                                   Foreground="{Binding Level, Converter={StaticResource LevelToBrush}}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" Background="Transparent" />
+
+            <!-- Right: help -->
+            <Border Grid.Column="4" Style="{StaticResource Card}" Padding="16,14">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid>
+                        <!-- Help for the selected option -->
+                        <StackPanel DataContext="{Binding SelectedOption}" Visibility="{Binding Converter={StaticResource NullToCollapsed}}">
+                            <TextBlock Text="{Binding Category}" Style="{StaticResource Caption}" />
+                            <TextBlock Text="{Binding Title}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,6" />
+                            <WrapPanel>
+                                <Border Style="{StaticResource Badge}" Margin="0,0,6,4">
+                                    <TextBlock Style="{StaticResource BadgeText}" FontSize="13" Text="{Binding DisplaySwitch}" />
+                                </Border>
+                                <Border Style="{StaticResource Badge}" Margin="0,0,6,4"
+                                        BorderBrush="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                        Visibility="{Binding CommandText, Converter={StaticResource EmptyToCollapsed}}">
+                                    <TextBlock Style="{StaticResource BadgeText}" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}">
+                                        <Run Text="in command: " FontFamily="Segoe UI" /><Run Text="{Binding CommandText, Mode=OneWay}" />
+                                    </TextBlock>
+                                </Border>
+                            </WrapPanel>
+                            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,6,0,10" />
+                            <TextBlock Text="{Binding Definition.Details}" TextWrapping="Wrap" LineHeight="20" />
+
+                            <ItemsControl ItemsSource="{Binding Definition.Choices}" Margin="0,10,0,0"
+                                          Visibility="{Binding IsChoice, Converter={StaticResource BoolToVisibility}}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type m:ChoiceItem}">
+                                        <StackPanel Margin="0,0,0,8">
+                                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Explanation}" Style="{StaticResource Muted}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <StackPanel Margin="0,12,0,0" Visibility="{Binding Definition.WhenOff, Converter={StaticResource NullToCollapsed}}">
+                                <TextBlock Text="When it's off" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="{Binding Definition.WhenOff}" Style="{StaticResource Muted}" />
+                            </StackPanel>
+                            <StackPanel Margin="0,12,0,0" Visibility="{Binding Definition.Example, Converter={StaticResource NullToCollapsed}}">
+                                <TextBlock Text="Example" Style="{StaticResource SectionTitle}" />
+                                <TextBlock Text="{Binding Definition.Example}" Style="{StaticResource Muted}" FontFamily="{StaticResource MonoFont}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- General help when nothing is selected -->
+                        <StackPanel Visibility="{Binding SelectedOption, Converter={StaticResource NullToVisible}}">
+                            <TextBlock Text="How it works" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10" />
+                            <TextBlock TextWrapping="Wrap" LineHeight="20">
+                                Robocopy ("robust file copy") is built into Windows. It copies folders fast, can resume, retries
+                                failed files and only copies what has changed, so running the same job again is quick.
+                            </TextBlock>
+                            <TextBlock Text="1. Choose the folders" Style="{StaticResource SectionTitle}" Margin="0,14,0,4" />
+                            <TextBlock Style="{StaticResource Muted}" Text="Source is where files come from, destination is where they go. You can drop folders from Explorer on the boxes." />
+                            <TextBlock Text="2. Pick a mode" Style="{StaticResource SectionTitle}" Margin="0,14,0,4" />
+                            <TextBlock Style="{StaticResource Muted}" Text="Copy never deletes. Mirror makes the destination identical and deletes extras there. Move deletes from the source. Or start from a scenario on the left." />
+                            <TextBlock Text="3. Adjust the options" Style="{StaticResource SectionTitle}" Margin="0,14,0,4" />
+                            <TextBlock Style="{StaticResource Muted}" Text="Every option has an explanation: select it to read it here. Search finds options by what they do, e.g. 'usb', 'hidden' or 'delete'." />
+                            <TextBlock Text="4. Dry run, then run" Style="{StaticResource SectionTitle}" Margin="0,14,0,4" />
+                            <TextBlock Style="{StaticResource Muted}" Text="Dry run (/L) lists what would happen without changing anything. When it looks right, Run, and save the job as a favorite to run it again with one click." />
+                            <TextBlock Text="Exit codes" Style="{StaticResource SectionTitle}" Margin="0,14,0,4" />
+                            <TextBlock Style="{StaticResource Muted}" Text="0 – 7 mean success: 0 nothing to do, 1 files copied, 2 extra files in destination, 4 mismatches. 8 or more: some files failed, 16 fatal error." />
+                            <TextBlock Text="Shortcuts" Style="{StaticResource SectionTitle}" Margin="0,14,0,4" />
+                            <TextBlock Style="{StaticResource Muted}" Text="F5 Run · Shift+F5 Dry run · Ctrl+S Save · Ctrl+Shift+S Save as · Ctrl+N New · Ctrl+I Import command · Ctrl+Shift+C Copy command · F1 About" />
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- ───────────── Status bar ───────────── -->
+        <Border Grid.Row="2" Padding="12,5" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Caption}">
+                    <Run Text="{Binding Favorites.Count, Mode=OneWay}" /><Run Text=" favorite(s)" />
+                </TextBlock>
+                <TextBlock Text="{Binding StatusText}" Style="{StaticResource Caption}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
