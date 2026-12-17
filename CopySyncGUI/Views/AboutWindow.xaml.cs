@@ -20,7 +20,6 @@ public partial class AboutWindow : Window
 
         VersionText.Text = BuildInfo.Display;
         CreditText.Text = BuildInfo.Copyright;
-        PreReleaseNote.Visibility = BuildInfo.IsPreRelease ? Visibility.Visible : Visibility.Collapsed;
         RepoLink.NavigateUri = new Uri(BuildInfo.RepoUrl);
         RepoLinkText.Text = BuildInfo.RepoUrl.Replace("https://", "");
         LicenseLink.NavigateUri = new Uri(BuildInfo.RepoUrl + "/blob/main/LICENSE");

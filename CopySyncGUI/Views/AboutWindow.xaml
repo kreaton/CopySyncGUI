@@ -26,13 +26,6 @@
             <TextBlock TextWrapping="Wrap"
                        Text="Build, understand, save and run robocopy commands: every option explained, a live command preview, dry runs and favorites." />
 
-            <Border x:Name="PreReleaseNote" Margin="0,14,0,0" Padding="12,8" CornerRadius="4" BorderThickness="4,0,0,0"
-                    Background="{DynamicResource SystemFillColorCautionBackgroundBrush}" BorderBrush="{DynamicResource SystemFillColorCautionBrush}">
-                <TextBlock TextWrapping="Wrap">
-                    <Run FontWeight="SemiBold" Text="Pre-release." />
-                    <Run Text="There may still be rough edges. Try a dry run before a job that mirrors or moves, and keep backups of files you care about." />
-                </TextBlock>
-            </Border>
 
             <Border Margin="0,14,0,0" Style="{StaticResource Card}">
                 <TextBlock TextWrapping="Wrap" LineHeight="20" Foreground="{DynamicResource TextFillColorSecondaryBrush}">

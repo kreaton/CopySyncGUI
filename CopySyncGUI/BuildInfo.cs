@@ -33,9 +33,6 @@ public static class BuildInfo
         Commit,
     }.Where(part => part is not null));
 
-    /// <summary>Versions below 1.0 are pre-releases.</summary>
-    public static bool IsPreRelease { get; } = Version.StartsWith("0.", StringComparison.Ordinal);
-
     public const string Copyright = "© 2026 Per Hejndorf";
 
     /// <summary>Public GitHub repo whose releases BuildRelease.ps1 uploads to and the app updates from.</summary>

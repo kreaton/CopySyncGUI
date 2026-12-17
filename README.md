@@ -15,8 +15,6 @@ Robocopy is built into Windows. It's fast, it resumes, it retries, and it copies
 
 ![CopySyncGUI](images/screenshot.png)
 
-> **Pre-release.** Versions 0.x are early. Try a dry run before a job that mirrors or moves, and keep backups of files you care about.
-
 ## Install
 
 **[Download the installer](https://github.com/kreaton/CopySyncGUI/releases/latest/download/CopySyncGUI-win-Setup.exe)** and run it. If your PC doesn't have the .NET 10 Desktop Runtime yet, the installer adds it.
