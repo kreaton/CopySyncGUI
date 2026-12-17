@@ -554,7 +554,11 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         var args = CommandBuilder.BuildArguments(settings, now: DateTime.Now);
         // cmd /k keeps the window open after robocopy, so its summary can be read.
-        Process.Start(new ProcessStartInfo("cmd.exe", $"/k robocopy {args}") { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo("cmd.exe", $"/k robocopy {args}")
+        {
+            UseShellExecute = true,
+            WorkingDirectory = Program.JobWorkingFolder,   // not the install folder, which updates must be able to rename
+        });
         StatusText = "Started in a console window.";
     }
 

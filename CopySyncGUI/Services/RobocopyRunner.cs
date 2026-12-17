@@ -40,6 +40,7 @@ public sealed partial class RobocopyRunner
         {
             FileName = Path.Combine(Environment.SystemDirectory, "robocopy.exe"),
             Arguments = arguments,
+            WorkingDirectory = Program.JobWorkingFolder,
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
