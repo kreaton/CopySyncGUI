@@ -92,7 +92,8 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _fileFilters = "";
     [ObservableProperty] private string _extraArguments = "";
     [ObservableProperty] private string _commandPreview = "";
-    [ObservableProperty] private CategoryItem _selectedCategory;
+    // Null when the list has no selection (Ctrl+click deselects); the options list then shows all options.
+    [ObservableProperty] private CategoryItem? _selectedCategory;
     [ObservableProperty] private string _searchText = "";
     [ObservableProperty] private OptionViewModel? _selectedOption;
     [ObservableProperty] private Scenario? _selectedScenario;
@@ -107,7 +108,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnDestinationChanged(string value) => OnSettingsChanged();
     partial void OnFileFiltersChanged(string value) => OnSettingsChanged();
     partial void OnExtraArgumentsChanged(string value) => OnSettingsChanged();
-    partial void OnSelectedCategoryChanged(CategoryItem value) => OptionsView.Refresh();
+    partial void OnSelectedCategoryChanged(CategoryItem? value) => OptionsView.Refresh();
 
     partial void OnSearchTextChanged(string value) => OptionsView.Refresh();
 
@@ -123,7 +124,7 @@ public sealed partial class MainViewModel : ObservableObject
                    opt.DisplaySwitch.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                    opt.Definition.Details.Contains(q, StringComparison.OrdinalIgnoreCase);
         }
-        return SelectedCategory.Name switch
+        return (SelectedCategory?.Name ?? AllCategory) switch
         {
             AllCategory => true,
             ActiveCategory => opt.IsActive,
