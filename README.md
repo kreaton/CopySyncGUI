@@ -25,6 +25,8 @@ The installer isn't code-signed and not many people have downloaded it yet, so e
 
 The [illustrated install guide](https://kreaton.github.io/WindowsApps/#install) shows each step, and also covers [other blockers](https://kreaton.github.io/WindowsApps/#blocked) such as Smart App Control, antivirus and work PCs.
 
+**You only need to install it once: the app updates itself.** It checks for a newer version each time it starts, downloads it in the background and installs it when you close the app.
+
 ## What it does
 
 - **Every option explained.** Options are grouped in *Mode and folders*, *Which files*, *What is copied*, *Speed and retries*, *Logging and output* and *Scheduling*. Select one to read what it does, what happens when it's off, and an example. Options that delete files or need care are marked. Search finds options by what they do, like *usb*, *hidden* or *delete*, and *Switched on* lists only the ones in the current job
