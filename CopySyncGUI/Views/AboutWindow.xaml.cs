@@ -29,33 +29,38 @@ public partial class AboutWindow : Window
 
     private async void Update_Click(object sender, RoutedEventArgs e)
     {
-        var manager = BackgroundUpdate.CreateManager();
-        if (!manager.IsInstalled)
+        if (!Updater.IsAvailable)
         {
             UpdateStatus.Text = "This copy isn't installed, so it can't update itself. Get the installer from GitHub.";
             return;
         }
 
+        // This window can be closed while it waits for GitHub, so it holds on to the main window.
+        Window mainWindow = Owner;
         UpdateButton.IsEnabled = false;
         UpdateButton.Content = "Checking…";
         try
         {
-            var update = await manager.CheckForUpdatesAsync();
-            if (update is null)
+            if (await Updater.DownloadLatestAsync() is not { } update)
             {
                 UpdateStatus.Text = $"You have the latest version ({BuildInfo.Version}).";
                 return;
             }
-            if (MessageBox.Show(this, $"Version {update.TargetFullRelease.Version} is available. Download it and restart now?",
-                    "Update available", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+
+            if (Updater.IsAnotherCopyRunning())
+            {
+                UpdateStatus.Text = $"Version {update.Version} is ready. It installs when you close all open copies of the app.";
                 return;
-            UpdateButton.Content = "Downloading…";
-            await manager.DownloadUpdatesAsync(update);
-            manager.ApplyUpdatesAndRestart(update.TargetFullRelease);
+            }
+
+            UpdateStatus.Text = $"Version {update.Version} is ready. It installs when you close the app.";
+            if (MessageBox.Show(this, $"Version {update.Version} is ready. Do you want to restart the app and install it now?\n\nIf you choose No, it installs when you close the app.",
+                    "Update available", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                Updater.CloseAndInstall(mainWindow);
         }
         catch (Exception ex)
         {
-            UpdateStatus.Text = "Could not check for updates: " + ex.Message;
+            UpdateStatus.Text = "Update failed: " + ex.Message;
         }
         finally
         {
